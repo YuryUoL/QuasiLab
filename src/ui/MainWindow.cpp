@@ -9,6 +9,7 @@
 #include "quasilab/ui/panels/PartitionDock.h"
 #include "quasilab/ui/panels/ConsoleDock.h"
 #include "quasilab/ui/panels/DebuggerDock.h"
+#include "quasilab/groups/PermutationGroup.h"
 
 #include <QMenuBar>
 #include <QMenu>
@@ -150,6 +151,75 @@ void MainWindow::onAlgorithmTypeChanged(int index)
 void MainWindow::setupCommands()
 {
     using namespace Execution;
+
+    m_dispatcher.registerCommand(
+        "group", "group <help|demo|order|orbits>",
+        "Experiment with permutation groups via Permutalib.",
+        "Subcommands:\n"
+        "  group help   - Shows available group commands\n"
+        "  group demo   - Constructs S3 on {0,1,2} from (0 1) and (1 2)\n"
+        "  group order  - Prints order of the current group\n"
+        "  group orbits - Prints point orbits of the current group",
+        [this](const CommandContext& ctx) -> CommandResult {
+            if (ctx.args.empty() || ctx.args[0] == "help") {
+                return CommandResult::ok(
+                    "Usage: group <help|demo|order|orbits>\n"
+                    "  demo   : Build S3 from (0 1) and (1 2)\n"
+                    "  order  : Show group order\n"
+                    "  orbits : Show point orbits"
+                );
+            }
+
+            const std::string& sub = ctx.args[0];
+
+            if (sub == "demo") {
+                m_activeGroup = Groups::PermutationGroup::makeS3();
+                const auto ord = m_activeGroup->orderString();
+                const auto orbs = m_activeGroup->orbits();
+
+                std::string orbText;
+                for (std::size_t i = 0; i < orbs.size(); ++i) {
+                    if (i > 0) orbText += ", ";
+                    orbText += "{";
+                    for (std::size_t j = 0; j < orbs[i].size(); ++j) {
+                        if (j > 0) orbText += ", ";
+                        orbText += std::to_string(orbs[i][j]);
+                    }
+                    orbText += "}";
+                }
+
+                return CommandResult::ok(std::format(
+                    "S3 constructed (degree=3, order={}, orbits={})",
+                    ord, orbText
+                ));
+            }
+
+            if (!m_activeGroup.has_value()) {
+                return CommandResult::error("No group active. Run 'group demo' first.");
+            }
+
+            if (sub == "order") {
+                return CommandResult::ok(std::format("Order: {}", m_activeGroup->orderString()));
+            }
+
+            if (sub == "orbits") {
+                const auto orbs = m_activeGroup->orbits();
+                std::string out = std::format("Orbits (degree={}): ", m_activeGroup->degree());
+                for (std::size_t i = 0; i < orbs.size(); ++i) {
+                    if (i > 0) out += ", ";
+                    out += "{";
+                    for (std::size_t j = 0; j < orbs[i].size(); ++j) {
+                        if (j > 0) out += ", ";
+                        out += std::to_string(orbs[i][j]);
+                    }
+                    out += "}";
+                }
+                return CommandResult::ok(out);
+            }
+
+            return CommandResult::error(std::format("Unknown subcommand '{}'. Try 'group help'.", sub));
+        }
+    );
 
     m_dispatcher.registerCommand(
         "algo", "algo <1wl|2wl>",

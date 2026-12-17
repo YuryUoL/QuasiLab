@@ -3,11 +3,14 @@
 #include "quasilab/graph/Graph.h"
 #include "quasilab/execution/AlgorithmRunner.h"
 #include "quasilab/execution/CommandDispatcher.h"
+#include "quasilab/groups/PermutationGroup.h"
 
+#include <optional>
 #include <QMainWindow>
 #include <string>
 #include <unordered_map>
 #include <memory>
+
 
 class QComboBox;
 
@@ -60,6 +63,7 @@ private:
     void deleteGraph(const std::string& id);
     void updatePartitionDisplay();
 
+    std::optional<QuasiLab::Groups::PermutationGroup> m_activeGroup;
     GraphCanvas*   m_canvas{nullptr};
     ExplorerDock*  m_explorerDock{nullptr};
     InspectorDock* m_inspectorDock{nullptr};

@@ -24,9 +24,39 @@ set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTORCC ON)
 
+# Permutalib source directory
+set(PERMUTALIB_SRC_DIR "/home/yury/Projects/CPPProj/PermutalibTest/permutalib/src"
+    CACHE PATH "Path to Permutalib source/header directory")
+
+if(NOT EXISTS "${PERMUTALIB_SRC_DIR}")
+    message(FATAL_ERROR "PERMUTALIB_SRC_DIR does not exist: ${PERMUTALIB_SRC_DIR}")
+endif()
+
+get_filename_component(PERMUTALIB_ROOT_DIR "${PERMUTALIB_SRC_DIR}" DIRECTORY)
+
+# Optional compiled Permutalib library if built in-tree
+find_library(PERMUTALIB_LIBRARY
+    NAMES permutalib libpermutalib
+    PATHS
+        "${PERMUTALIB_ROOT_DIR}/build"
+        "${PERMUTALIB_ROOT_DIR}/lib"
+        "${PERMUTALIB_SRC_DIR}"
+)
+
 find_package(Qt6 REQUIRED COMPONENTS
     Widgets
 )
+
+find_package(Boost REQUIRED COMPONENTS
+    serialization
+)
+
+find_library(GMP_LIBRARY NAMES gmp)
+find_library(GMPXX_LIBRARY NAMES gmpxx)
+
+if(NOT GMP_LIBRARY OR NOT GMPXX_LIBRARY)
+    message(FATAL_ERROR "Could not find both libgmp and libgmpxx. Ensure gmp-devel is installed.")
+endif()
 
 # -----------------------------------------------------------------------------
 # Automatic Source Discovery
@@ -47,19 +77,30 @@ add_executable(quasilab
 
 # Include paths
 target_include_directories(quasilab PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}/include
+    "${CMAKE_CURRENT_SOURCE_DIR}/include"
+)
+
+target_include_directories(quasilab SYSTEM PRIVATE
+    "${PERMUTALIB_SRC_DIR}"
 )
 
 # Compiler flags for GCC on Fedora
 target_compile_options(quasilab PRIVATE
-    -Wall
-    -Wextra
-    -Wpedantic
-    -Wshadow
-    -Wnon-virtual-dtor
-    -Wconversion
+    "$<$<COMPILE_LANGUAGE:CXX>:-Wall>"
+    "$<$<COMPILE_LANGUAGE:CXX>:-Wextra>"
+    "$<$<COMPILE_LANGUAGE:CXX>:-Wpedantic>"
+    "$<$<COMPILE_LANGUAGE:CXX>:-Wshadow>"
+    "$<$<COMPILE_LANGUAGE:CXX>:-Wnon-virtual-dtor>"
+    "$<$<COMPILE_LANGUAGE:CXX>:-Wconversion>"
 )
 
 target_link_libraries(quasilab PRIVATE
     Qt6::Widgets
+    Boost::serialization
+    ${GMPXX_LIBRARY}
+    ${GMP_LIBRARY}
 )
+
+if(PERMUTALIB_LIBRARY)
+    target_link_libraries(quasilab PRIVATE "${PERMUTALIB_LIBRARY}")
+endif()
