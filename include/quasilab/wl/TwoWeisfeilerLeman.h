@@ -20,6 +20,11 @@ class TwoWeisfeilerLeman {
 public:
     explicit TwoWeisfeilerLeman(const Graph::Graph& graph);
 
+    // Constructs a solver starting from an existing pair-colour matrix.
+    // Used by search-tree individualization to refine an already coherent
+    // configuration after splitting a diagonal cell.
+    TwoWeisfeilerLeman(const Graph::Graph& graph, std::vector<Graph::ColorId> initialPairColors);
+
     // Advance 2-WL by one iteration. Returns true if partition refined.
     bool step();
 

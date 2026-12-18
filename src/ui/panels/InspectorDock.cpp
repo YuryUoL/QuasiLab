@@ -42,7 +42,8 @@ void InspectorDock::addRow(const QString& key, const QString& val)
     m_table->setItem(r, 1, vItem);
 }
 
-void InspectorDock::inspectVertex(Graph::VertexId v, const Graph::Graph& graph)
+void InspectorDock::inspectVertex(Graph::VertexId v, const Graph::Graph& graph,
+                                  std::optional<Graph::ColorId> displayedClass)
 {
     m_table->setRowCount(0);
 
@@ -60,7 +61,7 @@ void InspectorDock::inspectVertex(Graph::VertexId v, const Graph::Graph& graph)
         nbrs << QString::number(nbr);
     }
     addRow(tr("Neighbours"), QString("{%1}").arg(nbrs.join(", ")));
-    addRow(tr("Colour Class"), QString::number(graph.color(v)));
+    addRow(tr("Colour Class"), QString::number(displayedClass.value_or(graph.color(v))));
     addRow(tr("Graph |V|"), QString::number(graph.numVertices()));
     addRow(tr("Graph |E|"), QString::number(graph.numEdges()));
     addRow(tr("Is Regular?"), graph.isRegular() ? tr("Yes (d=%1)").arg(graph.regularDegree().value_or(0)) : tr("No"));

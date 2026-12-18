@@ -104,3 +104,50 @@ target_link_libraries(quasilab PRIVATE
 if(PERMUTALIB_LIBRARY)
     target_link_libraries(quasilab PRIVATE "${PERMUTALIB_LIBRARY}")
 endif()
+
+# -----------------------------------------------------------------------------
+# Automated mathematical / domain tests (no Qt widgets needed)
+# -----------------------------------------------------------------------------
+option(QUASILAB_BUILD_TESTS "Build automated QuasiLab tests" ON)
+
+if(QUASILAB_BUILD_TESTS)
+    enable_testing()
+
+    add_executable(quasilab_tests
+        tests/test_groups.cpp
+        src/graph/Graph.cpp
+        src/graph/Generators.cpp
+        src/groups/GraphAutomorphism.cpp
+        src/groups/GroupSession.cpp
+        src/groups/Permutation.cpp
+        src/groups/PermutationGroup.cpp
+    )
+
+    target_include_directories(quasilab_tests PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/include"
+    )
+
+    target_include_directories(quasilab_tests SYSTEM PRIVATE
+        "${PERMUTALIB_SRC_DIR}"
+    )
+
+    target_compile_options(quasilab_tests PRIVATE
+        "$<$<COMPILE_LANGUAGE:CXX>:-Wall>"
+        "$<$<COMPILE_LANGUAGE:CXX>:-Wextra>"
+        "$<$<COMPILE_LANGUAGE:CXX>:-Wpedantic>"
+        "$<$<COMPILE_LANGUAGE:CXX>:-Wshadow>"
+        "$<$<COMPILE_LANGUAGE:CXX>:-Wnon-virtual-dtor>"
+        "$<$<COMPILE_LANGUAGE:CXX>:-Wconversion>"
+    )
+
+    target_link_libraries(quasilab_tests PRIVATE
+        ${GMPXX_LIBRARY}
+        ${GMP_LIBRARY}
+    )
+
+    if(PERMUTALIB_LIBRARY)
+        target_link_libraries(quasilab_tests PRIVATE "${PERMUTALIB_LIBRARY}")
+    endif()
+
+    add_test(NAME quasilab_mathematical_tests COMMAND quasilab_tests)
+endif()

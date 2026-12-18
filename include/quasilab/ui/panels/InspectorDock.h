@@ -3,6 +3,7 @@
 #include "quasilab/graph/Graph.h"
 
 #include <QDockWidget>
+#include <optional>
 
 class QTableWidget;
 
@@ -15,7 +16,8 @@ public:
     explicit InspectorDock(QWidget* parent = nullptr);
     ~InspectorDock() override = default;
 
-    void inspectVertex(Graph::VertexId v, const Graph::Graph& graph);
+    void inspectVertex(Graph::VertexId v, const Graph::Graph& graph,
+                       std::optional<Graph::ColorId> displayedClass = std::nullopt);
     void clear();
 
 private:

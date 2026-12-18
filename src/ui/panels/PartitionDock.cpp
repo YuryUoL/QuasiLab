@@ -1,4 +1,5 @@
 #include "quasilab/ui/panels/PartitionDock.h"
+#include "quasilab/ui/ColorPalette.h"
 
 #include <QTreeWidget>
 #include <QHeaderView>
@@ -10,21 +11,16 @@
 
 namespace QuasiLab::UI {
 
-static const std::vector<QColor> SwatchPalette = {
-    QColor(70, 130, 180),  // SteelBlue
-    QColor(220, 80, 80),   // Crimson
-    QColor(60, 179, 113),  // MediumSeaGreen
-    QColor(238, 153, 34),  // DarkOrange
-    QColor(147, 112, 219), // MediumPurple
-    QColor(218, 112, 214), // Orchid
-    QColor(72, 209, 204),  // Turquoise
-    QColor(188, 143, 143)  // RosyBrown
-};
+namespace {
+constexpr int ItemKindRole = Qt::UserRole;
+constexpr int ItemIdRole = Qt::UserRole + 1;
+constexpr int KindVertexClass = 1;
+constexpr int KindEdgeRelation = 2;
 
-static QIcon createColorSwatch(Graph::ColorId colorId)
+QIcon createColorSwatch(Graph::ColorId colorId, bool isRelation = false)
 {
     QPixmap pix(14, 14);
-    QColor col = SwatchPalette[colorId % SwatchPalette.size()];
+    const QColor col = isRelation ? relationColor(colorId) : classColor(colorId);
     pix.fill(Qt::transparent);
     QPainter p(&pix);
     p.setRenderHint(QPainter::Antialiasing);
@@ -33,6 +29,7 @@ static QIcon createColorSwatch(Graph::ColorId colorId)
     p.drawRoundedRect(1, 1, 12, 12, 3, 3);
     return QIcon(pix);
 }
+} // namespace
 
 PartitionDock::PartitionDock(QWidget* parent)
     : QDockWidget(tr("Partition / Equivalence Classes"), parent)
@@ -52,8 +49,28 @@ void PartitionDock::setupTree()
     m_tree->header()->setSectionResizeMode(2, QHeaderView::Stretch);
     m_tree->setAlternatingRowColors(true);
     m_tree->setRootIsDecorated(true);
+    m_tree->setToolTip(tr("Click a vertex class or edge relation to highlight it in the graph view."));
+
+    connect(m_tree, &QTreeWidget::itemClicked, this, &PartitionDock::onItemClicked);
 
     setWidget(m_tree);
+}
+
+void PartitionDock::onItemClicked(QTreeWidgetItem* item, int /*column*/)
+{
+    if (!item) {
+        emit highlightCleared();
+        return;
+    }
+
+    const int kind = item->data(0, ItemKindRole).toInt();
+    const auto id = static_cast<Graph::ColorId>(item->data(0, ItemIdRole).toUInt());
+    if (kind == KindVertexClass)
+        emit vertexClassSelected(id);
+    else if (kind == KindEdgeRelation)
+        emit edgeRelationSelected(id);
+    else
+        emit highlightCleared();
 }
 
 void PartitionDock::clear()
@@ -96,6 +113,8 @@ void PartitionDock::displayVertexPartition(const std::vector<Graph::ColorId>& co
             QString::fromStdString(oss.str())
         });
         item->setIcon(0, createColorSwatch(colorId));
+        item->setData(0, ItemKindRole, KindVertexClass);
+        item->setData(0, ItemIdRole, colorId);
     }
 
     root->setExpanded(true);
@@ -135,6 +154,8 @@ void PartitionDock::displayTwoWLPartition(const std::vector<Graph::ColorId>& dia
             QString::fromStdString(oss.str())
         });
         item->setIcon(0, createColorSwatch(colorId));
+        item->setData(0, ItemKindRole, KindVertexClass);
+        item->setData(0, ItemIdRole, colorId);
     }
 
     // 2. Undirected Edge Relations (Symmetric Classes)
@@ -168,7 +189,9 @@ void PartitionDock::displayTwoWLPartition(const std::vector<Graph::ColorId>& dia
             QString::number(memberEdges.size()),
             QString::fromStdString(oss.str())
         });
-        item->setIcon(0, createColorSwatch(relId));
+        item->setIcon(0, createColorSwatch(relId, true));
+        item->setData(0, ItemKindRole, KindEdgeRelation);
+        item->setData(0, ItemIdRole, relId);
     }
 
     vertRoot->setExpanded(true);

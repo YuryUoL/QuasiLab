@@ -10,6 +10,10 @@ public:
     explicit TwoWLAlgorithmAdapter(const Graph::Graph& graph)
         : m_2wl(graph) {}
 
+    TwoWLAlgorithmAdapter(const Graph::Graph& graph,
+                          std::vector<Graph::ColorId> initialPairColors)
+        : m_2wl(graph, std::move(initialPairColors)) {}
+
     std::string name() const override { return "2-WL (Coherent Configuration)"; }
     bool step() override { return m_2wl.step(); }
     void reset() override { m_2wl.reset(); }

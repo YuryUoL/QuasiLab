@@ -29,6 +29,14 @@ public:
 
     void clear();
 
+signals:
+    void vertexClassSelected(Graph::ColorId classId);
+    void edgeRelationSelected(Graph::ColorId relationId);
+    void highlightCleared();
+
+private slots:
+    void onItemClicked(QTreeWidgetItem* item, int column);
+
 private:
     void setupTree();
 

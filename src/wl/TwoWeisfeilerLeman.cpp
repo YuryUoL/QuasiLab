@@ -20,6 +20,28 @@ TwoWeisfeilerLeman::TwoWeisfeilerLeman(const Graph::Graph& graph)
     reset();
 }
 
+TwoWeisfeilerLeman::TwoWeisfeilerLeman(const Graph::Graph& graph,
+                                       std::vector<Graph::ColorId> initialPairColors)
+    : m_graph(graph)
+    , m_n(graph.numVertices())
+    , m_round(0)
+    , m_numClasses(0)
+    , m_isStable(false)
+    , m_pairColors(std::move(initialPairColors))
+{
+    if (m_pairColors.size() != m_n * m_n) {
+        reset();
+        return;
+    }
+
+    std::map<Graph::ColorId, bool> seen;
+    for (Graph::ColorId c : m_pairColors) {
+        seen[c] = true;
+    }
+    m_numClasses = seen.size();
+    m_isStable = (m_n == 0);
+}
+
 void TwoWeisfeilerLeman::reset()
 {
     m_round = 0;
